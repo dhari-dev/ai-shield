@@ -1,0 +1,28 @@
+# dependencies
+node_modules/
+
+# secrets — never commit these
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+service-account*.json
+
+# output from running the tool locally
+HANDOFF.md
+shorts_out/
+raw/
+
+# logs and OS files
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+
+# editors
+.vscode/
+.idea/
+
+# npm pack output
+*.tgz

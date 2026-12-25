@@ -1,0 +1,52 @@
+{
+  "name": "ai-shield",
+  "version": "1.1.0",
+  "description": "Zero-dependency CLI + AI agent skill: secret guard, RTL fixer, anti-slop audit, HANDOFF.md packer and Shorts prep for AI-written code.",
+  "homepage": "https://github.com/dharialanzi012-maker/ai-shield#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/dharialanzi012-maker/ai-shield.git"
+  },
+  "bugs": {
+    "url": "https://github.com/dharialanzi012-maker/ai-shield/issues"
+  },
+  "type": "module",
+  "bin": {
+    "ai-shield": "bin/cli.mjs"
+  },
+  "files": [
+    "bin/",
+    "checks/",
+    "templates/",
+    "README.md",
+    "LICENSE",
+    "README.ar.md",
+    "CHANGELOG.md"
+  ],
+  "scripts": {
+    "test": "node --test",
+    "check": "node bin/cli.mjs"
+  },
+  "engines": {
+    "node": ">=18.17.0"
+  },
+  "keywords": [
+    "security",
+    "secrets",
+    "pre-commit",
+    "rtl",
+    "arabic",
+    "tailwind",
+    "audit",
+    "claude-code",
+    "cursor",
+    "windsurf",
+    "replit",
+    "agent-skill",
+    "ffmpeg",
+    "shorts"
+  ],
+  "license": "MIT",
+  "dependencies": {},
+  "devDependencies": {}
+}
