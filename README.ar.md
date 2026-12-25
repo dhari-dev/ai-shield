@@ -35,7 +35,6 @@ ai-shield أداة سطر أوامر مجانية ومفتوحة المصدر، 
 - [تجاهل ملفات أو سطور](#تجاهل-ملفات-أو-سطور)
 - [هيكل المشروع](#هيكل-المشروع)
 - [التطوير والاختبارات](#التطوير-والاختبارات)
-- [مشاكل معروفة](#مشاكل-معروفة)
 - [الرخصة](#الرخصة)
 
 ---
@@ -139,7 +138,7 @@ ai-shield: FAIL (blocking findings above)
 `scroll-ml←scroll-ms`، `float-left←float-start`.
 واللي ما له بديل منطقي يضيف له نسخة معكوسة (`space-x-*` تنضاف لها `rtl:space-x-reverse`، و`translate-x-*` تنضاف لها `rtl:-translate-x-*`).
 ويحوّل خصائص CSS مثل `margin-left` إلى `margin-inline-start`.
-ويتأكد من `<html lang="ar" dir="rtl">`، ومن وجود خط عربي، ومن تباين الوضع الداكن.
+ويتأكد من `<html lang="ar" dir="rtl">` (ومع `--fix` يضيف `dir="rtl"` ويخلي `lang="ar"`)، ومن وجود خط عربي، ومن تباين الوضع الداكن.
 الاتجاهات المكتوبة داخل كائنات JS/TS و`el.style.left` تطلع في قائمة **مراجعة يدوية** وما تتعدّل تلقائيًا.
 وما يلمس النص العادي ولا `rtl:` و`ltr:`.
 
@@ -246,7 +245,7 @@ $ ai-shield shorts
 
   raw/talk.wav  audio · 5.5s · keep 4.45s (1 silence cut)
     $ mkdir -p shorts_out
-    $ ffmpeg ... -af "aselect='between(t,0.000,2.200)+between(t,3.250,5.500)',asetpts=N/SR/TB" ... shorts_out/talk.trimmed.m4a
+    $ ffmpeg ... -filter_complex "[0:a]atrim=start=0.000:end=2.200,...[a0];[0:a]atrim=start=3.250:end=5.500,...[a1];[a0][a1]concat=n=2:v=0:a=1[a]" ... shorts_out/talk.trimmed.m4a
     $ ffmpeg ... "loudnorm=I=-14:TP=-1.5:... showwaves=s=1080x1920 ..." ... shorts_out/talk.short.mp4
     $ ffmpeg ... -t 10 ... shorts_out/talk.hook10.mp4
     Hook plan (first 10 s):
@@ -269,6 +268,7 @@ $ ai-shield shorts
 | `--lufs <n>` | `-14` | مستوى الصوت المستهدف |
 | `--no-analyze` | | بدون تحليل السكتات والصوت |
 
+القص يقطع كل جزء فيه كلام بـ `trim` و`atrim` ويجمعها بـ `concat`، فطول المقطع يطلع بالضبط طول الكلام المحفوظ (مجرّب على ffmpeg 6.1 و 8).
 المقاطع العرضية تاخذ خلفية مغبّشة بدل القص، والصوت بدون فيديو يتحول لفيديو موجة صوتية.
 
 ---
@@ -349,7 +349,7 @@ ai-shield/
 │   ├── context-pack.mjs     # pack
 │   └── shorts-prep.mjs      # shorts
 ├── templates/SKILL.md       # المهارة للوكلاء
-├── test/run.mjs             # 43 اختبار
+├── test/run.mjs             # 45 اختبار
 ├── docs/SUMMARY-AR.md       # ملخص كامل للشغل وترقية 1.1.0
 ├── CHANGELOG.md
 ├── CONTRIBUTING.md
@@ -363,7 +363,7 @@ ai-shield/
 <div dir="ltr">
 
 ```bash
-node --test                          # 43 اختبار
+node --test                          # 45 اختبار
 node bin/cli.mjs --all --ignore test # الأداة تفحص نفسها
 ```
 
@@ -372,13 +372,6 @@ node bin/cli.mjs --all --ignore test # الأداة تفحص نفسها
 ملف الاختبارات فيه مفاتيح **وهمية** مقصودة ومقسّمة على أجزاء عشان ما تكون مفتاح حقيقي،
 عشان كذا `guard --all` على المشروع كامل يطلّع `test/run.mjs`. استخدم `--ignore test`.
 للمساهمة اقرأ [CONTRIBUTING.md](CONTRIBUTING.md)، وللتغييرات [CHANGELOG.md](CHANGELOG.md).
-
-## مشاكل معروفة
-
-- `rtl --fix` على `<html>` ما فيه `dir` يكتب `<html<html dir="rtl" ...>` (يتكرر اسم الوسم)،
-  و`lang="en"` ينذكر في التقرير لكن ما يتغيّر إلى `ar`.
-  لين ينصلح، أضف `dir="rtl" lang="ar"` على `<html>` بيدك قبل `--fix`.
-  مكان الكود: `checks/rtl-fixer.mjs` في خطوة `<html dir="rtl">`.
 
 ## الرخصة
 

@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+- **rtl:** `--fix` on an `<html>` tag without `dir` wrote the tag name twice (`<html<html dir="rtl" ...>`). It now inserts only the attributes.
+- **rtl:** `--fix` now changes a non-RTL `lang` on `<html>` (for example `lang="en"`) to `lang="ar"`, so the page no longer says English while laid out right-to-left.
+- **shorts:** on ffmpeg 8 the trimmed video kept the full source length, because `select` + `setpts=N/FRAME_RATE/TB` did not re-time it. Trimming now uses `trim`/`atrim` + `concat`, and the output matches the kept speech on ffmpeg 6.1 and 8.
+
+### Tests
+- New tests for the `<html>` fix and the trim graph (45 tests).
+
 ## 1.1.0
 
 ### guard

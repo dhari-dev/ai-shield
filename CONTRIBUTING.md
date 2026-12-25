@@ -10,7 +10,7 @@ built-ins (`node:fs`, `node:path`, `node:child_process`, `node:test` …).
 ```bash
 git clone https://github.com/dharialanzi012-maker/ai-shield.git
 cd ai-shield
-node --test                 # all 43 tests should pass
+node --test                 # all 45 tests should pass
 node bin/cli.mjs --help
 ```
 
@@ -52,7 +52,7 @@ Node.js ≥ 18.17.0. Install `ffmpeg` if you work on `shorts`.
 
 شكرًا على مساعدتك. ai-shield **ما يعتمد على أي مكتبة خارجية**، ونبيه يبقى كذا: استخدم أدوات Node.js الأساسية بس.
 
-**التشغيل:** انسخ المستودع، وشغّل `node --test`، ولازم تنجح الاختبارات الـ 43 كلها.
+**التشغيل:** انسخ المستودع، وشغّل `node --test`، ولازم تنجح الاختبارات الـ 45 كلها.
 
 **القواعد:**
 1. كل قاعدة جديدة أو تصليح لازم له اختبار في `test/run.mjs`.

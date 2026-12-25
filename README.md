@@ -33,7 +33,6 @@ recordings. It works with Claude Code, Cursor, Windsurf, Replit and any agent th
 - [How the checks work](#how-the-checks-work)
 - [Project structure](#project-structure)
 - [Development](#development)
-- [Known issues](#known-issues)
 - [License](#license)
 
 ---
@@ -124,8 +123,8 @@ Rewrites physical utilities in HTML / JSX / TSX / Vue / Svelte / CSS / Tailwind 
 `ml-→ms-`, `pl-→ps-`, `left-→start-`, `text-left→text-start`, `border-l→border-s`, `rounded-l→rounded-s`,
 `scroll-ml→scroll-ms`, `float-left→float-start`. Where no logical utility exists it adds an RTL mirror
 (`space-x-*` → `rtl:space-x-reverse`, `translate-x-*` → `rtl:-translate-x-*`), and it converts CSS,
-inline and JSX-style properties. It checks `<html lang="ar" dir="rtl">`, Arabic fonts and dark-mode
-contrast. Hard-coded directions in JS/TS objects and `el.style.left` writes are listed for **manual
+inline and JSX-style properties. It checks `<html lang="ar" dir="rtl">` (with `--fix` it adds `dir="rtl"` and sets
+`lang="ar"`), Arabic fonts and dark-mode contrast. Hard-coded directions in JS/TS objects and `el.style.left` writes are listed for **manual
 review** and never rewritten automatically.
 
 ```text
@@ -213,7 +212,7 @@ $ ai-shield shorts
 
   raw/talk.wav  audio · 5.5s · keep 4.45s (1 silence cut)
     $ mkdir -p shorts_out
-    $ ffmpeg -hide_banner -y -i raw/talk.wav -af "aselect='between(t,0.000,2.200)+between(t,3.250,5.500)',asetpts=N/SR/TB" ... shorts_out/talk.trimmed.m4a
+    $ ffmpeg -hide_banner -y -i raw/talk.wav -filter_complex "[0:a]atrim=start=0.000:end=2.200,asetpts=PTS-STARTPTS[a0];[0:a]atrim=start=3.250:end=5.500,asetpts=PTS-STARTPTS[a1];[a0][a1]concat=n=2:v=0:a=1[a]" ... shorts_out/talk.trimmed.m4a
     $ ffmpeg -hide_banner -y -i shorts_out/talk.trimmed.m4a -filter_complex "[0:a]loudnorm=I=-14:TP=-1.5:... showwaves=s=1080x1920 ..." ... shorts_out/talk.short.mp4
     $ ffmpeg -hide_banner -y -i shorts_out/talk.short.mp4 -t 10 ... shorts_out/talk.hook10.mp4
     Hook plan (first 10 s):
@@ -337,8 +336,9 @@ ai-shield shorts --input ./raw --out ./shorts_out
 - **shorts** runs `silencedetect` at −35 dB with a 0.6 s minimum (`--min-silence`), so breaths stay in.
   Each speech run keeps 0.25 s before and 0.2 s after (`--pad`) so sentence onsets are never clipped, and
   gaps under 0.3 s are merged. Loudness is measured with `loudnorm` on exactly the kept audio, then
-  applied as a linear 2-pass `loudnorm` in the render (−14 LUFS, −1.5 dBTP). The trim uses `select`/`aselect`
-  so audio and video stay in sync. Landscape clips get a blurred-background 1080×1920 frame instead of a
+  applied as a linear 2-pass `loudnorm` in the render (−14 LUFS, −1.5 dBTP). The trim cuts each speech segment with `trim`/`atrim`,
+  resets its timestamps and joins the pieces with `concat`, so audio and video stay in sync and the
+  output is exactly as long as the kept speech (verified on ffmpeg 6.1 and 8). Landscape clips get a blurred-background 1080×1920 frame instead of a
   hard crop. Audio-only input becomes a waveform video.
 
 ## Project structure
@@ -357,7 +357,7 @@ ai-shield/
 ├── templates/
 │   └── SKILL.md             # agent skill installed by --install-skill
 ├── test/
-│   └── run.mjs              # 43 end-to-end + unit tests (node --test)
+│   └── run.mjs              # 45 end-to-end + unit tests (node --test)
 ├── docs/
 │   └── SUMMARY-AR.md        # full Arabic summary of the work and v1.1.0 upgrade
 ├── .github/workflows/test.yml
@@ -371,7 +371,7 @@ ai-shield/
 ## Development
 
 ```bash
-node --test                          # 43 tests, fixtures are built in a temp dir
+node --test                          # 45 tests, fixtures are built in a temp dir
 node bin/cli.mjs --all --ignore test # ai-shield audits itself
 ```
 
@@ -380,13 +380,6 @@ That is why `guard --all` flags `test/run.mjs` when you run it on the whole repo
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for how to add a new check, and [CHANGELOG.md](CHANGELOG.md)
 for what changed in each version.
-
-## Known issues
-
-- `rtl --fix` on an `<html>` tag with no `dir` attribute writes `<html<html dir="rtl" ...>` (the tag
-  name is repeated), and an existing `lang="en"` is reported but not changed to `ar`. Until it is fixed,
-  add `dir="rtl" lang="ar"` to `<html>` by hand before running `--fix`.
-  Code: `checks/rtl-fixer.mjs`, the `<html dir="rtl">` step.
 
 ## License
 

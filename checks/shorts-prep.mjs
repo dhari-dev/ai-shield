@@ -72,6 +72,23 @@ export function selectExpr(segments) {
   return segments.map(([a, b]) => `between(t,${fmt(a)},${fmt(b)})`).join('+');
 }
 
+/**
+ * Filter graph that keeps only `segments` with trim/atrim + concat. Each piece is re-timed
+ * from zero (setpts=PTS-STARTPTS), so the output is exactly as long as the kept speech.
+ * select+setpts=N/FRAME_RATE/TB kept the full source length on ffmpeg 8, so it is not used for video.
+ */
+export function trimConcatGraph(segments, { video = true } = {}) {
+  const parts = [];
+  const pads = [];
+  segments.forEach(([a, b], i) => {
+    if (video) parts.push(`[0:v]trim=start=${fmt(a)}:end=${fmt(b)},setpts=PTS-STARTPTS[v${i}]`);
+    parts.push(`[0:a]atrim=start=${fmt(a)}:end=${fmt(b)},asetpts=PTS-STARTPTS[a${i}]`);
+    pads.push(video ? `[v${i}][a${i}]` : `[a${i}]`);
+  });
+  parts.push(`${pads.join('')}concat=n=${segments.length}:v=${video ? 1 : 0}:a=1${video ? '[v]' : ''}[a]`);
+  return parts.join(';');
+}
+
 /** Parse the JSON block printed by loudnorm=print_format=json. */
 export function parseLoudnorm(stderr) {
   const m = /\{\s*"input_i"[\s\S]*?\}/.exec(String(stderr));
@@ -186,16 +203,15 @@ export function runShorts({ cwd = process.cwd(), input = 'raw', out = 'shorts_ou
     const silenceCount = segments ? Math.max(0, segments.length - 1) : null;
     if (segments && segments.length) {
       kept = r3(segments.reduce((s, [a, b]) => s + (b - a), 0));
-      const sel = selectExpr(segments);
       const removesNothing = segments.length === 1 && segments[0][0] <= 0.001 && duration && segments[0][1] >= duration - 0.001;
       if (removesNothing) {
         trimmed = inRel;
       } else if (isAudio) {
         trimmed = o('.trimmed.m4a');
-        commands.push(`ffmpeg -hide_banner -y -i ${q(inRel)} -af "aselect='${sel}',asetpts=N/SR/TB" ${AAC} ${q(trimmed)}`);
+        commands.push(`ffmpeg -hide_banner -y -i ${q(inRel)} -filter_complex "${trimConcatGraph(segments, { video: false })}" -map "[a]" ${AAC} ${q(trimmed)}`);
       } else {
         trimmed = o('.trimmed.mp4');
-        commands.push(`ffmpeg -hide_banner -y -i ${q(inRel)} -filter_complex "[0:v]select='${sel}',setpts=N/FRAME_RATE/TB[v];[0:a]aselect='${sel}',asetpts=N/SR/TB[a]" -map "[v]" -map "[a]" -c:v libx264 -preset veryfast -crf 18 -pix_fmt yuv420p ${AAC} ${q(trimmed)}`);
+        commands.push(`ffmpeg -hide_banner -y -i ${q(inRel)} -filter_complex "${trimConcatGraph(segments)}" -map "[v]" -map "[a]" -c:v libx264 -preset veryfast -crf 18 -pix_fmt yuv420p ${AAC} ${q(trimmed)}`);
       }
     } else if (segments && !segments.length) {
       findings.push({ module: 'shorts', rule: 'all-silent', severity: 'warning', file: inRel, line: null, message: `Entire clip is below ${sil.noiseDb} dB — nothing to keep; check the mic track` });

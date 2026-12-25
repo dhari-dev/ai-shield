@@ -12,7 +12,7 @@ import { createHash } from 'node:crypto';
 import { redact, scanSecretsInLine, scanNetworkInLine, classifySensitivePath, parseDiff } from '../checks/secret-guard.mjs';
 import { convertToken, mirrorTokens } from '../checks/rtl-fixer.mjs';
 import { auditSource, maskSource } from '../checks/anti-slop.mjs';
-import { parseSilence, speechSegments, parseLoudnorm, loudnormFilter } from '../checks/shorts-prep.mjs';
+import { parseSilence, speechSegments, parseLoudnorm, loudnormFilter, trimConcatGraph } from '../checks/shorts-prep.mjs';
 import { createIgnore } from '../checks/common.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -195,6 +195,7 @@ test('rtl reports, --fix rewrites only class contexts and CSS, checks dir/font/d
   assert.ok(fixed.filesChanged >= 3);
   const html = readFileSync(join(dir, 'index.html'), 'utf8');
   assert.match(html, /<html lang="ar" dir="rtl">/);
+  assert.ok(!/<html\s*<html/i.test(html), html); // the tag name is never repeated
   assert.match(html, /class="ms-4 pe-2 text-start"/);
   assert.match(html, /left-aligned prose and ml-4 text/); // prose untouched
   assert.match(html, /margin-inline-start: 8px; text-align: end/);
@@ -208,6 +209,24 @@ test('rtl reports, --fix rewrites only class contexts and CSS, checks dir/font/d
   const after = json(['rtl'], dir).data.results[0];
   assert.equal(after.physicalCount, 0);
   assert.ok(!after.findings.some((f) => f.rule === 'missing-dir-rtl'));
+});
+
+test('rtl --fix writes one <html> tag and sets lang="ar"', () => {
+  const dir = tmp('rtl-html');
+  put(dir, 'a.html', '<!doctype html>\n<html lang="en">\n<body></body>\n</html>\n');
+  put(dir, 'b.html', '<html>\n<body></body></html>\n');
+  put(dir, 'c.html', '<html dir="rtl">\n<body></body></html>\n');
+  put(dir, 'd.jsx', 'export default () => <html lang={"en"}><body /></html>;\n');
+  const r = json(['rtl', '--fix'], dir);
+  assert.equal(r.code, 0, r.out);
+  const read = (f) => readFileSync(join(dir, f), 'utf8');
+  for (const f of ['a.html', 'b.html', 'c.html', 'd.jsx']) assert.ok(!/<html\s*<html/i.test(read(f)), `${f}: ${read(f)}`);
+  assert.match(read('a.html'), /^<!doctype html>\n<html dir="rtl" lang="ar">\n/);
+  assert.match(read('b.html'), /^<html lang="ar" dir="rtl">\n/);
+  assert.match(read('c.html'), /^<html lang="ar" dir="rtl">\n/);
+  assert.match(read('d.jsx'), /<html dir="rtl" lang=\{"ar"\}>/);
+  const after = json(['rtl'], dir).data.results[0];
+  for (const rule of ['missing-dir-rtl', 'missing-lang', 'lang-not-ar', 'dir-not-rtl']) assert.ok(!after.findings.some((f) => f.rule === rule), rule);
 });
 
 test('rtl detects Arabic font and correct dir', () => {
@@ -360,6 +379,16 @@ test('shorts: missing input is a blocking error with remedy', () => {
   const r = json(['shorts'], dir);
   assert.equal(r.code, 1);
   assert.equal(r.data.results[0].findings.find((f) => f.severity === 'critical').rule, 'input-missing');
+});
+
+test('shorts trim graph keeps only the speech segments with trim + concat', () => {
+  const v = trimConcatGraph([[0, 2.2], [3.25, 5.5]]);
+  assert.equal(v, '[0:v]trim=start=0.000:end=2.200,setpts=PTS-STARTPTS[v0];[0:a]atrim=start=0.000:end=2.200,asetpts=PTS-STARTPTS[a0];'
+    + '[0:v]trim=start=3.250:end=5.500,setpts=PTS-STARTPTS[v1];[0:a]atrim=start=3.250:end=5.500,asetpts=PTS-STARTPTS[a1];'
+    + '[v0][a0][v1][a1]concat=n=2:v=1:a=1[v][a]');
+  const a = trimConcatGraph([[1, 2]], { video: false });
+  assert.equal(a, '[0:a]atrim=start=1.000:end=2.000,asetpts=PTS-STARTPTS[a0];[a0]concat=n=1:v=0:a=1[a]');
+  assert.ok(!v.includes('FRAME_RATE'));
 });
 
 test('shorts: analyzes raw clip, emits working trim + 1080x1920 render + hook, raw untouched', { skip: !HAS_FFMPEG }, () => {
@@ -642,6 +671,7 @@ test('rtl --fix: mirrors, lang="ar", and JS/TS hard-coded directions left for ma
   json(['rtl', '--fix'], dir);
   const html = readFileSync(join(dir, 'index.html'), 'utf8');
   assert.match(html, /<html lang="ar" dir="rtl">/);
+  assert.ok(!/<html\s*<html/i.test(html), html); // the tag name is never repeated
   assert.match(html, /class="flex space-x-4 rtl:space-x-reverse border-s start-1\/2 -translate-x-1\/2 rtl:translate-x-1\/2 inset-x-0"/);
   const tsx = readFileSync(join(dir, 'src/Box.tsx'), 'utf8');
   assert.match(tsx, /const styles = \{ marginLeft: 8, textAlign: "left" \};/); // untouched — manual review

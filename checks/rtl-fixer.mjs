@@ -327,7 +327,8 @@ function scanRtlFile(cwd, rel, fix, st) {
     const insertAt = hm.index + 5; // after "<html"
     if (!dir) {
       const add = ` ${langVal === null ? 'lang="ar" ' : ''}dir="rtl"`;
-      reps.push({ start: insertAt, end: insertAt, from: '<html', to: `<html${add}`, kind: 'dir', silent: true });
+      // zero-width insertion right after "<html": `to` is only the new attributes, never the tag name
+      reps.push({ start: insertAt, end: insertAt, from: '', to: add, kind: 'dir', silent: true });
       st.findings.push({ module: 'rtl', rule: 'missing-dir-rtl', severity: 'warning', file: rel, line, message: `<html> has no dir attribute — add dir="rtl"${langVal === null ? ' and lang="ar"' : ''}`, fixed: fix });
     } else if (dir[4] !== undefined) {
       st.findings.push({ module: 'rtl', rule: 'dynamic-dir', severity: 'info', file: rel, line, message: `dir is dynamic (${dir[4].trim()}) — make sure it resolves to "rtl" for Arabic` });
@@ -344,10 +345,12 @@ function scanRtlFile(cwd, rel, fix, st) {
       }
     }
     if (langVal === null && dir) {
-      reps.push({ start: insertAt, end: insertAt, from: '<html', to: '<html lang="ar"', kind: 'lang', silent: true });
+      reps.push({ start: insertAt, end: insertAt, from: '', to: ' lang="ar"', kind: 'lang', silent: true });
       st.findings.push({ module: 'rtl', rule: 'missing-lang', severity: 'warning', file: rel, line, message: '<html> has dir but no lang — add lang="ar" (screen readers, hyphenation, font shaping)', fixed: fix });
     } else if (langVal !== null && !langVal.startsWith('ar') && !/^(?:he|fa|ur|ps|ku|ckb|dv|yi|sd|ug)\b/.test(langVal)) {
-      st.findings.push({ module: 'rtl', rule: 'lang-not-ar', severity: 'warning', file: rel, line, message: `<html lang="${langVal}"> — Arabic UI should declare lang="ar" (or ar-SA)` });
+      const lang0 = hm.index + 5 + lang.index;
+      reps.push({ start: lang0, end: lang0 + lang[0].length, from: lang[0], to: lang[0].replace(/(["'])[^"']*\1/, '$1ar$1'), kind: 'lang', silent: true });
+      st.findings.push({ module: 'rtl', rule: 'lang-not-ar', severity: 'warning', file: rel, line, message: `<html lang="${langVal}"> — Arabic UI should declare lang="ar" (or ar-SA)`, fixed: fix });
     }
   }
 
