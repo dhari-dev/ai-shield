@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Added
+- **Node 26:** tested on Node 26.15.1, the newest release; CI now runs Node 18.17, 22 and 26.
+- **Author credits:** ai-shield checks at start-up that the credits of its author, Dhari (ضاري), are in place: the copyright line in `LICENSE`, `author` in `package.json`, and the credit line in `README.md` and `README.ar.md`. If any of them is removed or changed, it stops with exit code `3` and says what is missing.
+
 ### Fixed
 - **rtl:** `--fix` on an `<html>` tag without `dir` wrote the tag name twice (`<html<html dir="rtl" ...>`). It now inserts only the attributes.
 - **rtl:** `--fix` now changes a non-RTL `lang` on `<html>` (for example `lang="en"`) to `lang="ar"`, so the page no longer says English while laid out right-to-left.

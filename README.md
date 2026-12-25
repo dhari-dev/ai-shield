@@ -9,6 +9,8 @@
 
 **Check AI-written code before it ships.**
 
+ai-shield by Dhari (ضاري) · https://github.com/dhari-dev
+
 ai-shield is a free, open-source, **zero-dependency** Node.js CLI **and** a universal AI-agent skill.
 It catches leaked keys before you commit, fixes Arabic (RTL) layouts, scores how ready your code is
 for launch, keeps a short `HANDOFF.md` for the next session, and prepares vertical Shorts from raw
@@ -284,7 +286,8 @@ reinstalling replaces it in place.
 | `--help`, `--version` | |
 
 **Exit codes:** `0` clean · `1` blocking findings (any critical; with `--strict` any warning) ·
-`2` usage error (unknown flag, invalid value, conflicting options, hook outside a git repo).
+`2` usage error (unknown flag, invalid value, conflicting options, hook outside a git repo) ·
+`3` the author credits in `LICENSE`, `package.json` or the READMEs were removed or changed.
 
 Examples:
 

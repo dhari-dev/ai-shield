@@ -10,12 +10,14 @@ import { runRtl } from '../checks/rtl-fixer.mjs';
 import { runAudit } from '../checks/anti-slop.mjs';
 import { runPack } from '../checks/context-pack.mjs';
 import { runShorts } from '../checks/shorts-prep.mjs';
+import { checkAttribution, attributionMessage, CREDIT } from '../checks/attribution.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const PKG = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'));
 const COMMANDS = ['guard', 'rtl', 'audit', 'pack', 'shorts'];
 
 const HELP = `ai-shield ${PKG.version} — safety + launch-readiness checks for AI-written code
+${CREDIT}
 
 Usage
   ai-shield [command] [flags]
@@ -56,7 +58,7 @@ Command options
   any     --cwd <dir>            project directory (default: current directory)
           --target <list>        with --install-skill: claude,cursor,windsurf,replit,agents
 
-Exit codes: 0 clean · 1 blocking findings · 2 usage error`;
+Exit codes: 0 clean · 1 blocking findings · 2 usage error · 3 author credits removed or changed`;
 
 const BOOL = new Set(['json', 'strict', 'help', 'fix', 'install-skill', 'install-hook', 'print-hook', 'all', 'staged', 'version', 'no-analyze', 'no-color']);
 const STR = new Set(['ignore', 'input', 'out', 'cwd', 'error', 'next', 'decision', 'target', 'min-silence', 'pad', 'lufs']);
@@ -248,6 +250,8 @@ export function exitCodeFor(results, strict) {
 
 // ------------------------------------------------------------ main
 export function main(argv = process.argv.slice(2)) {
+  const credits = checkAttribution(ROOT);
+  if (credits.length) { console.error(attributionMessage(credits)); return 3; }
   let parsed;
   try {
     parsed = parseArgs(argv);
@@ -304,7 +308,7 @@ export function main(argv = process.argv.slice(2)) {
   }
   const code = exitCodeFor(results, !!opts.strict);
   if (opts.json) {
-    const payload = { tool: 'ai-shield', version: PKG.version, command: cmd || (opts['install-hook'] ? 'install-hook' : opts['install-skill'] ? 'install-skill' : 'default'), cwd, strict: !!opts.strict, exitCode: code, results };
+    const payload = { tool: 'ai-shield', version: PKG.version, author: PKG.author, command: cmd || (opts['install-hook'] ? 'install-hook' : opts['install-skill'] ? 'install-skill' : 'default'), cwd, strict: !!opts.strict, exitCode: code, results };
     process.stdout.write(`${JSON.stringify(payload, null, 2)}\n`);
   } else {
     const color = !opts['no-color'] && !process.env.NO_COLOR && process.stdout.isTTY;

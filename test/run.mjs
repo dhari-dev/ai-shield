@@ -14,6 +14,8 @@ import { convertToken, mirrorTokens } from '../checks/rtl-fixer.mjs';
 import { auditSource, maskSource } from '../checks/anti-slop.mjs';
 import { parseSilence, speechSegments, parseLoudnorm, loudnormFilter, trimConcatGraph } from '../checks/shorts-prep.mjs';
 import { createIgnore } from '../checks/common.mjs';
+import { checkAttribution, CREDIT, COPYRIGHT } from '../checks/attribution.mjs';
+import { cpSync } from 'node:fs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const CLI = join(ROOT, 'bin', 'cli.mjs');
@@ -796,3 +798,46 @@ test('shorts --min-silence / --pad / --lufs are applied and echoed', { skip: !HA
   assert.equal(sha(raw), hash);
   assert.equal(a1.rawUntouched && a2.rawUntouched, true);
 });
+
+// ---------------------------------------------------------------- author credits
+function copyPackage() {
+  const dir = tmp('credits');
+  for (const p of ['bin', 'checks', 'templates', 'package.json', 'LICENSE', 'README.md', 'README.ar.md']) cpSync(join(ROOT, p), join(dir, p), { recursive: true });
+  return dir;
+}
+const edit = (dir, rel, fn) => writeFileSync(join(dir, rel), fn(readFileSync(join(dir, rel), 'utf8')));
+const runCopy = (dir, args = ['--version']) => {
+  const r = spawnSync(process.execPath, [join(dir, 'bin', 'cli.mjs'), ...args], { cwd: dir, encoding: 'utf8', env: { ...process.env, NO_COLOR: '1' } });
+  return { code: r.status, out: r.stdout, err: r.stderr };
+};
+
+test('credits: intact package passes and help shows the credit line', () => {
+  assert.deepEqual(checkAttribution(ROOT), []);
+  const r = cli(['--help'], ROOT);
+  assert.equal(r.code, 0);
+  assert.ok(r.out.includes(CREDIT));
+  const dir = copyPackage();
+  assert.equal(runCopy(dir).code, 0);
+  rmSync(dir, { recursive: true, force: true });
+});
+
+const breaks = {
+  'LICENSE copyright changed': (d) => edit(d, 'LICENSE', (s) => s.replace(COPYRIGHT, 'Copyright (c) 2026 someone else')),
+  'LICENSE removed': (d) => rmSync(join(d, 'LICENSE')),
+  'package.json author removed': (d) => edit(d, 'package.json', (s) => { const p = JSON.parse(s); delete p.author; return JSON.stringify(p, null, 2); }),
+  'README.md credit removed': (d) => edit(d, 'README.md', (s) => s.replace(CREDIT, '')),
+  'README.ar.md credit changed': (d) => edit(d, 'README.ar.md', (s) => s.replace('Dhari', 'Someone')),
+  'credit inside the code changed': (d) => edit(d, 'checks/attribution.mjs', (s) => s.replace("name: 'Dhari (ضاري)'", "name: 'Someone'")),
+};
+for (const [name, breakIt] of Object.entries(breaks)) {
+  test(`credits: ${name} -> every command stops with exit 3`, () => {
+    const dir = copyPackage();
+    breakIt(dir);
+    for (const args of [['--version'], ['--help'], ['guard', '--all'], ['audit', '--json']]) {
+      const r = runCopy(dir, args);
+      assert.equal(r.code, 3, `${args.join(' ')}: ${r.out}${r.err}`);
+      assert.match(r.err, /author credits were removed or changed/);
+    }
+    rmSync(dir, { recursive: true, force: true });
+  });
+}
