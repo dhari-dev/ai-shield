@@ -8,7 +8,7 @@ built-ins (`node:fs`, `node:path`, `node:child_process`, `node:test` …).
 ## Setup
 
 ```bash
-git clone https://github.com/dharialanzi012-maker/ai-shield.git
+git clone https://github.com/dhari-dev/ai-shield.git
 cd ai-shield
 node --test                 # all 45 tests should pass
 node bin/cli.mjs --help

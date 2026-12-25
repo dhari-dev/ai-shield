@@ -2,13 +2,13 @@
   "name": "ai-shield",
   "version": "1.1.0",
   "description": "Zero-dependency CLI + AI agent skill: secret guard, RTL fixer, anti-slop audit, HANDOFF.md packer and Shorts prep for AI-written code.",
-  "homepage": "https://github.com/dharialanzi012-maker/ai-shield#readme",
+  "homepage": "https://github.com/dhari-dev/ai-shield#readme",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/dharialanzi012-maker/ai-shield.git"
+    "url": "git+https://github.com/dhari-dev/ai-shield.git"
   },
   "bugs": {
-    "url": "https://github.com/dharialanzi012-maker/ai-shield/issues"
+    "url": "https://github.com/dhari-dev/ai-shield/issues"
   },
   "type": "module",
   "bin": {

@@ -4,7 +4,7 @@
 
 [English](README.md) · **العربية**
 
-[![tests](https://github.com/dharialanzi012-maker/ai-shield/actions/workflows/test.yml/badge.svg)](https://github.com/dharialanzi012-maker/ai-shield/actions/workflows/test.yml)
+[![tests](https://github.com/dhari-dev/ai-shield/actions/workflows/test.yml/badge.svg)](https://github.com/dhari-dev/ai-shield/actions/workflows/test.yml)
 ![node](https://img.shields.io/badge/node-%3E%3D18.17.0-339933)
 ![dependencies](https://img.shields.io/badge/dependencies-0-blue)
 ![license](https://img.shields.io/badge/license-MIT-green)
@@ -50,7 +50,7 @@ ai-shield يفحص هذا كله في ثواني، وما يحتاج غير Node
 <div dir="ltr">
 
 ```bash
-git clone https://github.com/dharialanzi012-maker/ai-shield.git
+git clone https://github.com/dhari-dev/ai-shield.git
 cd ai-shield
 npm install -g .          # يثبّت أمر ai-shield
 
